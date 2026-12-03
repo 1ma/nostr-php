@@ -28,6 +28,14 @@ class Nip04
             $publicKey = $key->convertToHex($publicKey);
         }
 
+        if (\function_exists('secp256k1_ec_pubkey_tweak_mul') && \strlen($privateKey) === 64) {
+            $pubkey = \secp256k1_ec_pubkey_parse(hex2bin('02' . $publicKey));
+            if ($pubkey !== false && \secp256k1_ec_pubkey_tweak_mul($pubkey, hex2bin($privateKey))) {
+                $serialized = \secp256k1_ec_pubkey_serialize($pubkey, SECP256K1_EC_COMPRESSED);
+                return bin2hex(substr($serialized, 1, 32));
+            }
+        }
+
         $ec = new EC('secp256k1');
         $private = $ec->keyFromPrivate($privateKey);
         // Add back the compression prefix (02 or 03)
